@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Board Buddy - AI Homework & Strategy</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Increased base font size for slightly larger type */
+    html { font-size: 18px; }
+
+    /* Custom Dark Theme Styles (missioncontrol-like) */
+    :root{
+      --bg-primary: #0f1117;
+      --bg-secondary: #171823;
+      --accent-purple: #a855f7;
+      --accent-cyan: #06b6d4;
+      --muted: #9ca3af;
+      --card: rgba(255,255,255,0.03);
+    }
+
+    body{
+      font-family: "Times New Roman", serif;
+      background: linear-gradient(180deg, var(--bg-primary), var(--bg-secondary));
+      color: #e6e7eb;
+      min-height:100vh;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      cursor: auto; /* will be overridden by JS star cursor where supported */
+    }
+
+    .card-shadow{
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 12px;
+    }
+
+    /* Scrollbar for chat/history like areas */
+    .thin-scroll::-webkit-scrollbar{ height:8px; width:8px; }
+    .thin-scroll::-webkit-scrollbar-thumb{ background: linear-gradient(180deg,var(--accent-purple),var(--accent-cyan)); border-radius:6px; }
+    .thin-scroll::-webkit-scrollbar-track{ background:transparent; }
+
+    /* Loading dots */
+    @keyframes blink { 0%{opacity:.2} 20%{opacity:1} 100%{opacity:.2} }
+    .loading-dot{ animation: blink 1.4s infinite; }
+    .loading-dot:nth-child(2){ animation-delay:.2s }
+    .loading-dot:nth-child(3){ animation-delay:.4s }
+
+    /* Small helper */
+    .accent-glow{ box-shadow: 0 6px 30px rgba(168,85,247,0.12); }
+
+    /* Tweak some default sizes (bigger) */
+    h1, h2, h3, h4 { letter-spacing: -0.01em; }
+    h1 { font-size: 1.6rem; }   /* ~28.8px */
+    h2 { font-size: 1.4rem; }   /* ~25.2px */
+    h3 { font-size: 1.15rem; }  /* ~20.7px */
+    p, input, button, textarea, li { font-size: 1rem; } /* ~18px */
+
+    /* Star cursor fallback: desktop browsers that support custom cursors will use it.
+       We'll also set the cursor via JS to ensure proper encoding and hotspot. */
+    .star-cursor-enabled { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='32' height='32'><path fill='%23a855f7' d='M12 .587l3.668 7.431 8.2 1.192-5.934 5.787 1.402 8.178L12 18.896 4.664 23.175l1.402-8.178L.132 9.21l8.2-1.192z'/></svg>") 16 16, auto; }
+
+    /* Optional: slightly larger clickable elements for improved touch targets */
+    .btn-lg { padding: 0.7rem 1.1rem; font-weight: 600; border-radius: 0.6rem; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[rgba(10,12,18,0.6)] backdrop-blur-md border-b border-cyan-500/10">
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="renderPage('Home')">
+        <!-- New logo: star + small board motif -->
+        <svg class="w-8 h-8 text-cyan-400" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#06b6d4"/>
+              <stop offset="1" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+          <!-- star -->
+          <path fill="url(#g1)" d="M24 4.8l4.9 9.93 10.95 1.59-7.92 7.72 1.87 10.92L24 30.9 14.2 35.96l1.87-10.92-7.92-7.72L19.1 14.73z"/>
+          <!-- tiny board squares to suggest 'board' -->
+          <g transform="translate(30,30) scale(0.35)">
+            <rect x="0" y="0" width="6" height="6" fill="#ffffff22"/>
+            <rect x="8" y="0" width="6" height="6" fill="#ffffff22"/>
+            <rect x="0" y="8" width="6" height="6" fill="#ffffff22"/>
+            <rect x="8" y="8" width="6" height="6" fill="#ffffff22"/>
+          </g>
+        </svg>
+        <h1 class="text-white text-xl font-semibold">The Board Buddy</h1>
+      </div>
+
+      <nav class="hidden md:flex items-center space-x-8 text-sm">
+        <a class="text-gray-300 hover:text-cyan-300 transition" href="#" onclick="renderPage('Home')">Home</a>
+        <a class="text-gray-300 hover:text-cyan-300 transition" href="#" onclick="renderPage('Pricing')">Pricing</a>
+        <a class="text-gray-300 hover:text-cyan-300 transition" href="#" onclick="renderPage('FAQ')">FAQ</a>
+        <a class="text-gray-300 hover:text-cyan-300 transition" href="#" onclick="renderPage('Contact')">Contact</a>
+      </nav>
+
+      <div class="flex items-center space-x-3">
+        <button onclick="renderPage('Chat')" class="hidden md:inline-flex items-center btn-lg bg-gradient-to-r from-purple-700 to-purple-600 text-white font-semibold hover:scale-[.99] transition transform accent-glow border border-purple-500/40">
+          Launch Buddy
+        </button>
+
+        <!-- Mobile menu placeholder -->
+        <button class="md:hidden text-gray-300" aria-label="Open menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page content -->
+  <main id="page-content" class="max-w-7xl mx-auto p-6 md:p-12">
+    <!-- Default content is injected by JS. -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-cyan-500/8 bg-transparent">
+    <div class="max-w-7xl mx-auto px-6 md:px-8 py-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
+      <div class="mb-6 md:mb-0 text-center md:text-left">
+        <p class="text-white font-semibold">The Board Buddy</p>
+        <p class="text-xs">© 2025 Board Buddy Labs. Payments secured by Razorpay.</p>
+      </div>
+
+      <div class="flex items-center space-x-6">
+        <!-- LinkedIn -->
+        <a class="hover:text-cyan-300 transition" href="#" aria-label="LinkedIn">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM4 9h4v12H4zM6 3.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg>
+        </a>
+
+        <!-- Instagram -->
+        <a class="hover:text-cyan-300 transition" href="#" aria-label="Instagram">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.013 4.85.07 1.478.086 2.455.308 3.322.658.875.356 1.558.874 2.234 1.55a4.53 4.53 0 0 1 1.55 2.234c.35.867.572 1.844.658 3.322.057 1.266.07 1.646.07 4.85s-.013 3.584-.07 4.85c-.086 1.478-.308 2.455-.658 3.322a4.532 4.532 0 0 1-1.55 2.234 4.53 4.53 0 0 1-2.234 1.55c-.867.35-1.844.572-3.322.658-1.266.057-1.646.07-4.85.07s-3.584-.013-4.85-.07c-1.478-.086-2.455-.308-3.322-.658a4.53 4.53 0 0 1-2.234-1.55 4.53 4.53 0 0 1-1.55-2.234c-.35-.867-.572-1.844-.658-3.322C2.176 15.584 2.163 15.204 2.163 12s.013-3.584.07-4.85C2.319 5.672 2.541 4.695 2.891 3.828 3.247 2.952 3.765 2.269 4.441 1.593 5.117.917 5.8.399 6.675.043 7.542-.307 8.519-.529 9.787-.586 11.053-.643 11.433-.656 15.317-.656S17.333-.643 18.599-.586c1.268.057 2.245.279 3.112.629.875.356 1.558.874 2.234 1.55.676.676 1.194 1.359 1.55 2.234.35.867.572 1.844.629 3.112C24.643 8.42 24.656 8.8 24.656 12s-.013 3.58-.07 4.85c-.057 1.268-.279 2.245-.629 3.112-.356.875-.874 1.558-1.55 2.234-.676.676-1.359 1.194-2.234 1.55-.867.35-1.844.572-3.112.629-1.27.057-1.65.07-4.85.07s-3.58-.013-4.85-.07c-1.268-.057-2.245-.279-3.112-.629-.875-.356-1.558-.874-2.234-1.55-.676-.676-1.194-1.359-1.55-2.234-.35-.867-.572-1.844-.629-3.112C.013 15.58 0 15.2 0 12s.013-3.58.07-4.85c.057-1.268.279-2.245.629-3.112.356-.875.874-1.558 1.55-2.234.676-.676 1.359-1.194 2.234-1.55.867-.35 1.844-.572 3.112-.629C8.42 2.176 8.8 2.163 12 2.163zM12 5.43a6.57 6.57 0 100 13.14 6.57 6.57 0 000-13.14zM12 9.9a2.1 2.1 0 110 4.2 2.1 2.1 0 010-4.2z"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts: simple page renderer and interactions -->
+  <script>
+    // Enable star cursor by adding a class that contains a data-URI cursor (for browsers that accept it).
+    // We set it via JS to ensure proper encoding and hotspot.
+    (function enableStarCursor(){
+      try {
+        // data URI SVG with encoded '#' as %23 for fill color
+        const starSvg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='32' height='32'><path fill='%23a855f7' d='M12 .587l3.668 7.431 8.2 1.192-5.934 5.787 1.402 8.178L12 18.896 4.664 23.175l1.402-8.178L.132 9.21l8.2-1.192z'/></svg>";
+        const dataUri = "data:image/svg+xml;utf8," + starSvg;
+        // apply to documentElement for broad coverage
+        document.documentElement.classList.add('star-cursor-enabled');
+        // also apply inline style so some browsers pick it up
+        document.documentElement.style.cursor = 'url("' + dataUri + '") 16 16, auto';
+        document.body.style.cursor = 'url("' + dataUri + '") 16 16, auto';
+      } catch (err) {
+        // if something fails, don't block the page
+        console.warn('Star cursor not applied:', err);
+      }
+    })();
+
+    const rupee = "₹";
+
+    function pricingCards(){
+      return `
+        <section class="grid gap-8 md:grid-cols-2 mt-8">
+          <!-- Beta Plan -->
+          <div class="card-shadow p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-white text-lg font-semibold">Beta Plan</h3>
+                <p class="text-sm text-gray-400 mt-1">Introductory access — perfect to try the Buddy</p>
+              </div>
+              <div class="text-right">
+                <div class="text-3xl font-bold text-white">${rupee}199</div>
+                <div class="text-xs text-gray-400">one-time / beta</div>
+              </div>
+            </div>
+
+            <ul class="mt-6 space-y-3 text-gray-300 text-sm">
+              <li>• AI homework helper (core features)</li>
+              <li>• Basic strategy walkthroughs</li>
+              <li>• Email support</li>
+            </ul>
+
+            <div class="mt-6">
+              <button class="px-5 py-2 rounded-md bg-gradient-to-r from-purple-600 to-purple-500 text-white font-semibold hover:opacity-95 transition">
+                Buy ${rupee}199
+              </button>
+            </div>
+          </div>
+
+          <!-- Standard Plan -->
+          <div class="card-shadow p-6 border border-white/6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-white text-lg font-semibold">Standard Plan</h3>
+                <p class="text-sm text-gray-400 mt-1">For frequent users who want full functionality</p>
+              </div>
+              <div class="text-right">
+                <div class="text-3xl font-bold text-white">${rupee}399</div>
+                <div class="text-xs text-gray-400">one-time / standard</div>
+              </div>
+            </div>
+
+            <ul class="mt-6 space-y-3 text-gray-300 text-sm">
+              <li>• Everything in Beta</li>
+              <li>• Advanced strategy & explanations</li>
+              <li>• Priority support</li>
+            </ul>
+
+            <div class="mt-6">
+              <button class="px-5 py-2 rounded-md bg-cyan-500 text-black font-semibold hover:opacity-95 transition">
+                Buy ${rupee}399
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderHome(){
+      return `
+        <section class="card-shadow p-8">
+          <div class="md:flex md:items-center md:justify-between">
+            <div>
+              <h2 class="text-4xl md:text-5xl font-semibold text-white">AI homework & strategy — simplified</h2>
+              <p class="text-gray-300 mt-3 max-w-xl text-lg">The Board Buddy helps you tackle homework, learn board strategy, and plan moves with clear step-by-step guidance. Fast, friendly, and tuned for learners.</p>
+
+              <div class="mt-6 flex space-x-4">
+                <button onclick="renderPage('Pricing')" class="px-5 py-2 bg-purple-700 rounded-lg text-white font-semibold hover:bg-purple-600 transition btn-lg">See Pricing</button>
+                <button onclick="renderPage('Chat')" class="px-5 py-2 border border-cyan-500 text-cyan-200 rounded-lg hover:bg-cyan-600/5 transition btn-lg">Launch Buddy</button>
+              </div>
+            </div>
+
+            <div class="mt-8 md:mt-0">
+              <div class="w-full max-w-xs p-4 bg-[rgba(255,255,255,0.02)] rounded-lg border border-white/6">
+                <p class="text-sm text-gray-300">Example prompt</p>
+                <div class="mt-3 text-sm text-gray-200">"Explain the opening principles for this board game and suggest three practice problems."</div>
+                <div class="mt-4 flex items-center space-x-2 text-xs text-gray-400">
+                  <span class="rounded-full w-3 h-3 bg-cyan-400 inline-block"></span>
+                  Live demo
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pricing removed from Home as requested -->
+        </section>
+      `;
+    }
+
+    function renderPricing(){
+      return `
+        <section class="card-shadow p-8">
+          <h2 class="text-2xl font-semibold text-white">Pricing</h2>
+          <p class="text-gray-400 mt-2">Simple one-time payments. Secure checkout via Razorpay.</p>
+
+          ${pricingCards()}
+
+          <p class="text-xs text-gray-400 mt-6">Need an invoice or custom plan? Contact us via the Contact page.</p>
+        </section>
+      `;
+    }
+
+    function renderFAQ(){
+      return `
+        <section class="card-shadow p-8">
+          <h2 class="text-2xl font-semibold text-white">FAQ</h2>
+          <div class="mt-4 space-y-4 text-gray-300">
+            <details class="bg-[rgba(255,255,255,0.02)] p-4 rounded-md"><summary class="cursor-pointer font-medium">What is the Beta plan?</summary><div class="mt-2 text-sm text-gray-300">Beta is a low-cost introductory pack to try the buddy.</div></details>
+            <details class="bg-[rgba(255,255,255,0.02)] p-4 rounded-md"><summary class="cursor-pointer font-medium">How do I pay?</summary><div class="mt-2 text-sm text-gray-300">Payments are processed securely via Razorpay.</div></details>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderContact(){
+      return `
+        <section class="card-shadow p-8">
+          <h2 class="text-2xl font-semibold text-white">Contact</h2>
+          <p class="text-gray-400 mt-2">Questions, invoicing, or feedback — we'd love to hear from you.</p>
+          <form class="mt-6 space-y-4 max-w-xl">
+            <input class="w-full p-3 bg-[rgba(255,255,255,0.02)] border border-white/6 rounded-md text-white text-sm" placeholder="Your name" />
+            <input class="w-full p-3 bg-[rgba(255,255,255,0.02)] border border-white/6 rounded-md text-white text-sm" placeholder="Email" />
+            <textarea class="w-full p-3 bg-[rgba(255,255,255,0.02)] border border-white/6 rounded-md text-white text-sm" rows="4" placeholder="Message"></textarea>
+            <div>
+              <button type="button" class="px-4 py-2 bg-cyan-500 text-black rounded-md font-semibold">Send message</button>
+            </div>
+          </form>
+        </section>
+      `;
+    }
+
+    function renderChat(){
+      return `
+        <section class="card-shadow p-6">
+          <h2 class="text-xl font-semibold text-white">Launch Buddy</h2>
+          <p class="text-gray-400 mt-2">Open the chat to interact with your AI assistant (demo).</p>
+
+          <div class="mt-6 p-4 bg-[rgba(255,255,255,0.02)] rounded-md">
+            <div class="text-gray-300">This is a placeholder chat area for demo purposes.</div>
+            <div class="mt-4 flex items-center space-x-2">
+              <input class="flex-1 p-3 rounded-md bg-transparent border border-white/6 text-white" placeholder="Ask something..." />
+              <button class="px-3 py-2 rounded-md bg-purple-600">Send</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPage(page = 'Home'){ 
+      const container = document.getElementById('page-content');
+      switch(page){
+        case 'Pricing': container.innerHTML = renderPricing(); break;
+        case 'FAQ': container.innerHTML = renderFAQ(); break;
+        case 'Contact': container.innerHTML = renderContact(); break;
+        case 'Chat': container.innerHTML = renderChat(); break;
+        default: container.innerHTML = renderHome();
+      }
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // Initialize to Home (pricing removed from Home)
+    renderPage('Home');
+  </script>
+</body>
+</html>
